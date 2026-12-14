@@ -111,6 +111,15 @@ try {
   const spaceMinScore = spawn(['ci', '--min-score', ' ', '--diff', emptyDiff]);
   assert.equal(spaceMinScore.status, 2, '--min-score " " exits 2');
   assert.equal(spaceMinScore.stderr.trim(), 'Missing value for --min-score');
+  // A repeated flag uses its last value, so a later override is the one applied and checked.
+  const lastInvalid = spawn(['review', '--diff', emptyDiff, '--min-score', '50', '--min-score', '500']);
+  assert.equal(lastInvalid.status, 2, 'the last --min-score is the one used and checked');
+  assert.match(lastInvalid.stderr, /0 to 100/);
+  const lastValid = spawn(['review', '--diff', emptyDiff, '--min-score', '500', '--min-score', '50']);
+  assert.equal(lastValid.status, 0, 'a later value overrides an earlier one');
+  const lastMissing = spawn(['review', '--diff', emptyDiff, '--min-score', '50', '--min-score']);
+  assert.equal(lastMissing.status, 2, 'a trailing --min-score without a value exits 2');
+  assert.equal(lastMissing.stderr.trim(), 'Missing value for --min-score');
   // Other value flags keep treating "" as "not given": `--model "$MODEL"` must still work.
   const emptyModel = spawn(['review', '--model', '', '--diff', emptyDiff]);
   assert.equal(emptyModel.status, 0, 'an empty --model still means "not given"');

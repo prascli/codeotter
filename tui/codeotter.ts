@@ -906,8 +906,9 @@ async function main() {
   // `Number(" ")` is 0, which would disable every quality gate. Flags where "" means "not given"
   // (for example `--model "$MODEL"`) leave it off.
   function flagValue(name: string, alias: string | null = null, refuseEmpty = false): string | null {
-    let i = argv.indexOf(name);
-    if (i === -1 && alias) i = argv.indexOf(alias);
+    // The last value wins: when a flag is repeated (or its alias is used), read the rightmost
+    // occurrence so a later override such as `$CODEOTTER_FLAGS --min-score 90` takes effect.
+    const i = Math.max(argv.lastIndexOf(name), alias ? argv.lastIndexOf(alias) : -1);
     if (i === -1) return null;
     const value = argv[i + 1];
     if (value === undefined || (value.startsWith("-") && value !== "-") || (refuseEmpty && value.trim() === "")) {
